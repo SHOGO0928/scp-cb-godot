@@ -387,14 +387,14 @@ func _scn_sparks() -> void:
 	check("0.05 above the light", is_equal_approx(spark.position.y, lamp.position.y + 0.05), "%.3f" % spark.position.y)
 	check("and is not a camera billboard", not (spark.material_override as ShaderMaterial).get_shader_parameter("billboard"), "")
 	check("the glow has its own roll", (lamp.get_meta("glow").material_override as ShaderMaterial).get_shader_parameter("billboard_roll") != null, "")
-	var particles: Node = facility.particles
-	var before: int = particles.count()
+	var before := _particles_of(Particles.SPARK_PICTURE).size()
 	LightSprites._throw_spark(lamp, spark, 1.0)
 	check("the flash shows", spark.visible and lamp.get_meta("spark_frames") > 0.0, "")
 	for i in 12:
 		await get_tree().physics_frame
 		LightSprites._update_cone(lamp, lamp.get_meta("cone"), true, false)
-	check("a burst of 7 x 6 sparks flew", particles.count() >= before + 42, "%d -> %d" % [before, particles.count()])
+	var after := _particles_of(Particles.SPARK_PICTURE).size()
+	check("a burst of 7 x 6 sparks flew", after >= before + 42, "%d -> %d" % [before, after])
 	check("the flash is over after 10 frames", not spark.visible, "")
 	var rolls := 0
 	var trials := 40000
@@ -2879,8 +2879,8 @@ func _scn_ambient4() -> void:
 	var store: Dictionary = await _event_room([], used)
 	used.append(store.key)
 	var store_node: Node3D = facility.rooms.get_room(store)
-	store_node.fill_objects[0] = Vector3(-1.5, 0.0, 1.5)
-	store_node.fill_objects[1] = Vector3(-1.5, 0.0, -1.5)
+	store_node.fill_objects[0] = Vector3(-1.5, 0.32, 1.5)
+	store_node.fill_objects[1] = Vector3(-1.5, 0.32, -1.5)
 	place_player(store.position + Vector3(1.0, 1.0, 0.0))
 	await secs(0.6)
 	humans_before = facility.humans.size()
@@ -2919,8 +2919,8 @@ func _scn_ambient4() -> void:
 	check("both are dead", janitor.state == 8 and janitor.frame >= 59.0 and scientist.state == 6 and scientist.frame >= 18.0, "janitor %d %.0f, scientist %d %.0f" % [janitor.state, janitor.frame, scientist.state, scientist.frame])
 	store_state.s = 70.0 * 8.5 + 1.0
 	await secs(0.3)
-	var between: Vector3 = (janitor.global_position + scientist.global_position) * 0.5
-	check("at 8.5 s 173 stands between them and the event is over", Vector2(statue.global_position.x - between.x, statue.global_position.z - between.z).length() < 0.3 and ambient.removed.has(store.key), "")
+	var between: Vector3 = (store_node.object_point(0) + store_node.object_point(1)) * 0.5
+	check("at 8.5 s 173 stands between Objects[0] and [1] and the event is over", Vector2(statue.global_position.x - between.x, statue.global_position.z - between.z).length() < 0.3 and ambient.removed.has(store.key), "")
 	if wallet != null:
 		wallet.queue_free()
 	place_statue(Vector3(0.0, -80.0, 0.0))

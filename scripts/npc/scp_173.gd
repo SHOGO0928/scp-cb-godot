@@ -1,4 +1,5 @@
 extends CharacterBody3D
+class_name Scp173
 # SCP-173 (NPCs.bb UpdateNPCs, NPCtype173). Rules, in the original's order:
 #  - inside 15 units it freezes whenever it is in the camera frustum with the eyes open
 #    (EntityInView ignores walls); while frozen it only plays its scare cues
@@ -17,13 +18,13 @@ const HIDE_DISTANCE := 15.0
 const FAR_DISTANCE := 50.0
 const GRAVITY := 0.005 * 70.0 * 70.0
 const MAX_FALL := 0.2 * 70.0
+const COLLIDER_RADIUS := 0.32                # EntityRadius 0.23, 0.32: the collider's centre is this far above the feet
 
 var active := false
 # Idle: 0 normal, 1 held still by an MTF unit that is watching it, 2 boxed by the MTF leader, 3 back in its chamber
 var idle := 0
 var contained := false
 var target_node: Node = null
-var floor_y := 0.31
 var mesh_depth := 1.0
 var enemy_pos := Vector3.ZERO
 var has_enemy := false
@@ -106,8 +107,10 @@ func _physics_process(delta: float) -> void:
 			seen = true
 			enemy_pos = player.global_position
 			has_enemy = true
-		if not player.eyes_closed() and not GameState.nvg_blinking and player.camera.is_position_in_frustum(global_position + Vector3(0.0, 0.8, 0.0)):
-			observed = true
+		observed = not GameState.no_target_mode() and not player.eyes_closed() and not GameState.nvg_blinking and in_view(player.camera)
+	if GameState.no_target_mode():
+		seen = false
+		has_enemy = false
 	var here := Vector2(global_position.x, global_position.z)
 	var moved_volume := clampf(here.distance_to(_prev_xz) / maxf(fps, 0.001) * 2.5, 0.0, 1.0)
 	_prev_xz = here
@@ -201,11 +204,20 @@ func _chase(player: CharacterBody3D, dist: float, seen: bool, delta: float) -> v
 	move_and_slide()
 	_try_open_doors()   # only reached while it is free to move: in the chase branch, unseen, within 12
 
+# PositionEntity + ResetEntity on the collider: `centre` is the Blitz collider point, which stands this far above the feet.
+func put_at_collider(centre: Vector3) -> void:
+	global_position = NpcGravity.feet(centre, COLLIDER_RADIUS)
+	velocity = Vector3.ZERO
+
 # PointEntity: turn so the face (node forward, -Z) points at the target.
 func _face(target: Vector3) -> void:
 	var flat := Vector3(target.x - global_position.x, 0.0, target.z - global_position.z)
 	if flat.length() > 0.01:
 		rotation.y = atan2(-flat.x, -flat.z)
+
+# EntityInView(n\obj, Camera): any corner of the mesh on screen holds 173 still, even through a wall.
+func in_view(camera: Camera3D) -> bool:
+	return EntityInView.mesh(camera, visual)
 
 func _line_of_sight(player: Node3D) -> bool:
 	var from := global_position + Vector3(0.0, 0.8, 0.0)
@@ -217,7 +229,7 @@ func _line_of_sight(player: Node3D) -> bool:
 
 # EntityVisible(n\Collider, Collider): from the centre of 173's collider to the centre of the player's
 func _collider_sight(player: Node3D) -> bool:
-	var from := global_position + Vector3(0.0, 0.32, 0.0)
+	var from := global_position + Vector3(0.0, COLLIDER_RADIUS, 0.0)
 	var to: Vector3 = player.global_position + Vector3(0.0, 0.3, 0.0)
 	var query := PhysicsRayQueryParameters3D.create(from, to)
 	query.collision_mask = 1
@@ -249,7 +261,7 @@ func _scare_cues(player: Node, dist: float, seen: bool) -> void:
 		player.add_camera_zoom(40.0)
 		var audio := get_tree().get_first_node_in_group("audio")
 		if audio:
-			audio.heartbeat(0.5, 140.0)
+			audio.heartbeat_set_volume(0.5, 140.0)
 		_play_global("SFX/Horror/Horror%d.ogg" % [1, 2, 9, 10, 14][randi() % 5])
 
 func _play_global(relative: String) -> void:
