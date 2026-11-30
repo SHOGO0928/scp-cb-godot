@@ -39,6 +39,7 @@ override.cfg
 .DS_Store
 Thumbs.db
 *.log
+.claude/worktrees/
 
 # Game files from tools/fetch_assets.py
 assets/*
