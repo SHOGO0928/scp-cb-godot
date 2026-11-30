@@ -1594,6 +1594,9 @@ func _scn_startsmoke() -> void:
 	var shaped: bool = not puffs.is_empty() and puffs.all(func(p: Particles.Particle) -> bool:
 		return Vector2(p.pos.x - source.x, p.pos.z - source.z).length() < 0.001 and p.pos.y >= source.y and p.yspeed >= 0.02 and p.yspeed <= 0.025 and p.size_mult == 1.01 and p.size >= 0.2)
 	check("from (3384, 510, 2400), straight up 0.02-0.025 a frame, 0.2 to 0.6 and growing", shaped, "")
+	var devil_code: String = ((facility.particles._picture_mesh(Particles.DEVIL_SMOKE_PICTURE).instance as MultiMeshInstance3D).material_override as ShaderMaterial).shader.code
+	check("the puffs are the picture over the ambient by its alpha (TextureBlend 1)", devil_code.contains("mix(entity_ambient, as_display(c.rgb), c.a)"), "")
+	check("and fade into the fog on display values, as measured in the original", devil_code.contains("mix(top, room_fog_color,"), "")
 	var far_key := ""
 	for key in facility.rooms.by_grid:
 		var rec: Dictionary = facility.rooms.by_grid[key]

@@ -9,7 +9,8 @@ class_name Particles
 #  - picture 9 is hg.pt drawn with EntityBlend 2 (multiply), as the pocket dimension's pillar room does
 #  - a particle can follow a node (the original parents its pivot to one)
 #  - picture 11 is the DevilParticleSystem's ParticleEffect[1] smoke (smoke2.png): it faces the camera, takes the AmbientLight
-#    (EntityFX 34: lit, but its quads have no normals, so only the ambient reaches them) and the fog
+#    (EntityFX 34: lit, but its quads have no normals, so only the ambient reaches them) under the picture (TextureBlend 1)
+#    and the fog
 #  - an emitter makes one particle a frame while the player is in its room or the room is within 8 of them, and hisses
 #  - InSmoke: within 0.8 of an emitter (and 5 in height), without a gas mask or hazmat suit, the eyes burn: the view blurs after
 #    6 s of it and 24 s kill (decontamination gas); the player coughs now and then

@@ -1,7 +1,9 @@
 shader_type spatial;
 // The DevilParticleSystem's smoke (ParticleEffect[1]) through the particle MultiMesh: alpha in INSTANCE_CUSTOM.x. Its quads face
 // the camera (ParticlePiv takes the camera's pitch, yaw and roll), are drawn with EntityFX 34 (vertex colour and alpha, lit, fogged)
-// and have no normals, so of the lights only AmbientLight reaches them. The blend is on display values like the other smoke.
+// and have no normals, so of the lights only AmbientLight reaches them. SetTemplateTexture gives the picture TextureBlend 1
+// (D3DTOP_BLENDTEXTUREALPHA): the picture is laid over that lit colour by its own alpha, so the dense middle of a puff is
+// the picture's near white rather than ambient grey. The blend is on display values like the other smoke.
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, blend_mix;
 
 #include "res://shaders/output_encode.gdshaderinc"
@@ -21,8 +23,10 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(tex, UV);
-	vec3 top = as_display(c.rgb) * entity_ambient;
-	top = to_srgb(mix(from_srgb(clamp(top, vec3(0.0), vec3(1.0))), from_srgb(room_fog_color), room_fog_amount(VERTEX, CAMERA_VISIBLE_LAYERS)));
+	vec3 top = mix(entity_ambient, as_display(c.rgb), c.a);
+	// Fogged on display values, unlike the rooms' linear-light fit: a puff's corners share one depth. Measured in the
+	// original's start room from 3.9 away, the core is 95 / 255, which is 0.976 * (1 - fog); a linear-light fade gave 158.
+	top = mix(top, room_fog_color, room_fog_amount(VERTEX, CAMERA_VISIBLE_LAYERS));
 	float cover;
 	vec3 albedo;
 	display_mix(textureLod(screen_tex, SCREEN_UV, 0.0).rgb, top, c.a * v_alpha, albedo, cover);
