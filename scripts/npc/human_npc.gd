@@ -43,6 +43,7 @@ var texture_id := -1             # -1: the model's own skin
 var model_override := ""         # another body for a Class D (SCP-035's host: GFX/npcs/035.b3d)
 var no_target := false
 var scene_move := 0.0           # forward distance a scripted scene adds this frame (negative = backwards)
+var held := false               # hold_at this frame
 
 var path: Array[Vector3] = []
 var path_status := 0
@@ -160,6 +161,9 @@ func _physics_process(delta: float) -> void:
 	reload = maxf(reload - fps, 0.0)
 	move += scene_move
 	scene_move = 0.0
+	if held:
+		held = false
+		return
 	var forward := -global_transform.basis.z
 	_gravity_step(delta, forward * move / maxf(delta, 0.0001))
 
@@ -493,6 +497,13 @@ func say(relative: String, volume: float = 1.0) -> void:
 		_voice.stream = source
 		_voice.volume_db = linear_to_db(maxf(volume, 0.0001))
 		_voice.play()
+
+# An event's PositionEntity + ResetEntity, made every frame it holds the NPC. Blitz's collisions only stop a move into a face,
+# so nothing lifts the collider out of what it lies in; move_and_slide would, so this frame skips it.
+func hold_at(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	held = true
 
 # ---- animation (AnimateNPC / SetNPCFrame) ----------------------------------------------------------
 

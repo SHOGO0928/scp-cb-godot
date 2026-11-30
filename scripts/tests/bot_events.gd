@@ -1575,7 +1575,8 @@ func _scn_femur() -> void:
 	await secs(0.5)
 	check("the lure subject hangs in the cell", facility.events.femur.subject != null and is_instance_valid(facility.events.femur.subject) and facility.events.femur.subject.state == 6, "")
 	var held_at: Vector3 = femur.room.object_point(5)
-	check("the lure subject's model is not lifted above Objects[5] -0.22 (collider +0.1, model -0.32)", facility.events.femur.subject.global_position.y < held_at.y - 0.22 + 0.08, "y=%.3f pivot=%.3f" % [facility.events.femur.subject.global_position.y, held_at.y])
+	var lies_at: Vector3 = facility.events.femur.subject.global_position
+	check("the lure subject's model lies at Objects[5] -0.22 (collider +0.1, model -0.32), not pushed off the table", lies_at.distance_to(held_at + Vector3(0.0, -0.22, 0.0)) < 0.01, "%s, pivot %s" % [lies_at, held_at])
 	check("the magnets start on and the transmission off", facility.events.femur.magnets and not facility.events.femur.transmission, "")
 	check("the platform stands up", absf(femur.platform.position.y - (-980.0 * 8.0 / 2048.0)) < 0.2, "y %.2f" % femur.platform.position.y)
 	check("the magnets lever is free with the platform up", not femur.levers[0].locked, "")

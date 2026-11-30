@@ -120,8 +120,7 @@ func _hold_subject(subject: Node, fps: float) -> void:
 			_subject_back = false
 	var at: Vector3 = room.object_point(5)
 	if at != Vector3.INF:
-		subject.global_position = at + Vector3(0.0, 0.1 - 0.32, 0.0)
-		subject.velocity = Vector3.ZERO
+		subject.hold_at(at + Vector3(0.0, 0.1 - 0.32, 0.0))
 		subject.rotation.y = room.rotation.y + PI
 
 # The platform: up with a wobble while the magnets are on, down when off (CurveValue 200).
