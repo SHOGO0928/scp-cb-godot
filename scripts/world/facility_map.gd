@@ -46,7 +46,12 @@ func build_layout() -> void:
 	var chosen := GameState.requested_seed
 	if not forced_seed.is_empty():
 		chosen = int(forced_seed) if forced_seed.is_valid_int() else BlitzRng.seed_number(forced_seed)
-	generator.generate(catalog, chosen, GameState.intro_enabled)
+		GameState.seed_text = forced_seed
+	elif chosen < 0:
+		GameState.seed_text = str(Time.get_ticks_msec())
+		chosen = BlitzRng.seed_number(GameState.seed_text)
+	# the intro room takes FillRoom draws, so a save's map needs the choice it was made with
+	generator.generate(catalog, chosen, bool(GameState.pending_load.get("intro", GameState.intro_enabled)))
 	rooms.by_grid.clear()
 	drawing.forget_neighbours()
 	for room in generator.rooms:

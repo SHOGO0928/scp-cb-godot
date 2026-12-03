@@ -330,7 +330,10 @@ func _arrow(at: Vector2) -> Control:
 func _start() -> void:
 	GameState.save_name = SaveGame.unique_name(save_name if save_name != "" else "untitled")
 	SaveGame.current_slot = GameState.save_name
-	GameState.requested_seed = BlitzRng.seed_number(seed_text) if not seed_text.is_empty() else -1
+	if seed_text.is_empty():
+		seed_text = str(Time.get_ticks_msec())
+	GameState.seed_text = seed_text
+	GameState.requested_seed = BlitzRng.seed_number(seed_text)
 	GameState.difficulty = difficulty
 	GameState.save_settings()
 	new_game_pressed.emit()

@@ -950,19 +950,37 @@ func _scn_saveload() -> void:
 	GrowingDecal._make_stain(main.world, 0.25).global_position = spot + Vector3(0.5, 0.01, 0.6)
 	var saved_pos: Vector3 = player.global_position
 	var saved_seed: int = facility.generator.seed_value
+	var text_before := GameState.seed_text
+	var saved_text := "abc"
+	GameState.seed_text = saved_text
+	var saved_doors: Array = facility.generator.doors.duplicate(true)
+	var saved_turn: int = facility.generator.start_turn
+	var intro_choice := GameState.intro_enabled
 	check("the game saves", main.save_game(), "")
+	check("the save holds the seed text and the intro choice", SaveGame.read().get("seed_text") == saved_text and SaveGame.read().get("intro") == intro_choice, "")
 	var file_exists: bool = FileAccess.file_exists(SaveGame.path_of(SaveGame.LEGACY_SLOT))
 	check("a save file is written", file_exists, "")
+	GameState.intro_enabled = not intro_choice
+	GameState.seed_text = ""
+	# SCP_SEED would stand in for the saved seed
+	var forced_seed := OS.get_environment("SCP_SEED")
+	OS.set_environment("SCP_SEED", "")
 	await main.load_game()
+	OS.set_environment("SCP_SEED", forced_seed)
 	var waited := 0.0
 	while waited < 20.0 and (GameState.player == null or main.facility == null or not main.facility.active):
 		await get_tree().physics_frame
 		waited += get_physics_process_delta_time()
+	check("loading leaves the intro option alone", GameState.intro_enabled != intro_choice, "")
+	GameState.intro_enabled = intro_choice
 	await secs(2.5)
 	player = GameState.player
 	facility = main.facility
 	statue = GameState.scp173
 	var hud2 := get_tree().get_first_node_in_group("hud")
+	check("the seed text comes back", GameState.seed_text == saved_text, GameState.seed_text)
+	GameState.seed_text = text_before
+	check("the intro option does not change a saved map", facility.generator.doors == saved_doors and facility.generator.start_turn == saved_turn, "turn %d vs %d" % [facility.generator.start_turn, saved_turn])
 	check("loading rebuilds the same map", facility.generator.seed_value == saved_seed, "%d vs %d" % [facility.generator.seed_value, saved_seed])
 	var moved := Vector2(player.global_position.x - saved_pos.x, player.global_position.z - saved_pos.z).length()
 	check("the player is where they saved", moved < 0.5, "%.2f m off" % moved)

@@ -114,6 +114,8 @@ static func capture(main: Node) -> Dictionary:
 	var data := {
 		"version": VERSION,
 		"seed": facility.generator.seed_value,
+		"seed_text": GameState.seed_text,
+		"intro": facility.generator.with_intro,
 		"difficulty": GameState.difficulty,
 		"custom": [GameState.custom_perma_death, GameState.custom_save_anywhere, GameState.custom_aggressive_npcs, GameState.custom_other_factors],
 		"name": GameState.save_name,
