@@ -1481,7 +1481,10 @@ func _scn_spriteedges() -> void:
 	var mixed := FileAccess.get_file_as_string("res://shaders/gamma_blend.gdshaderinc")
 	check("mixed pictures blend over what the transparent pass has drawn", mixed.contains("ALPHA = cover;"), "")
 	# smoke.png has pale lines at 1-3 % alpha along two edges: blended on linear values they stood out over the dark rooms
-	check("alpha-mixed particles blend on display values", smoke_material.shader.code.contains("display_mix("), "")
+	check("alpha-mixed particles blend on display values", smoke_material.shader.code.contains("display_mix_layered("), "")
+	# the lock room's jets stack dozens of layers: with a colour corrected per channel, black smoke over red walls ended at (0, 5, 5)
+	var layered := FileAccess.get_file_as_string("res://shaders/display_mix.gdshaderinc").get_slice("void display_mix_layered(", 1)
+	check("and any stack of them ends at the picture's own colour", layered.contains("albedo = from_srgb(clamp(top_srgb,"), "")
 
 func _scn_decalload() -> void:
 	log_line("== a decal restored from a save stops growing (Save.bb 331-356, Main.bb 10771-10781)")
@@ -1907,6 +1910,23 @@ func _scn_particles() -> void:
 	place_player(lock.position + Vector3(2.5, 1.0, 2.5))
 	await secs(1.5)
 	check("they give off gas while the player is near", particles.count() > 40, "%d particles" % particles.count())
+	# UpdateEmitters makes one particle per rendered frame whatever FPSfactor is (Particles.bb 103-108, Main.bb 2958)
+	var near_jets := 0
+	for e in particles.emitters:
+		if e.voice != null:
+			near_jets += 1
+	particles.set("_rendered", 0)
+	var made_from: int = particles.count()
+	particles._update_emitters(1.0)
+	check("a tick in which no frame was rendered makes none", particles.count() == made_from, "%d" % (particles.count() - made_from))
+	particles.set("_rendered", 3)
+	made_from = particles.count()
+	particles._update_emitters(1.0)
+	check("one per jet for each frame rendered since the last tick", near_jets >= 2 and particles.count() == made_from + 3 * near_jets, "%d from %d jets" % [particles.count() - made_from, near_jets])
+	particles.set("_rendered", 500)
+	made_from = particles.count()
+	particles._update_emitters(1.0)
+	check("capped, so that an unlimited frame rate cannot outrun the pictures' capacity", particles.count() == made_from + Particles.MAX_FRAMES_PER_TICK * near_jets, "%d" % (particles.count() - made_from))
 	for e in particles.emitters:
 		if e.key == lock.key:
 			face_point(e.pos)

@@ -11,7 +11,9 @@ class_name Particles
 #  - picture 11 is the DevilParticleSystem's ParticleEffect[1] smoke (smoke2.png): it faces the camera, takes the AmbientLight
 #    (EntityFX 34: lit, but its quads have no normals, so only the ambient reaches them) under the picture (TextureBlend 1)
 #    and the fog
-#  - an emitter makes one particle a frame while the player is in its room or the room is within 8 of them, and hisses
+#  - an emitter makes one particle per rendered frame while the player is in its room or the room is within 8 of them, and
+#    hisses. The original's loop is not scaled by FPSfactor while the motion and the fade are, so the gas is denser at a higher
+#    frame rate there too
 #  - InSmoke: within 0.8 of an emitter (and 5 in height), without a gas mask or hazmat suit, the eyes burn: the view blurs after
 #    6 s of it and 24 s kill (decontamination gas); the player coughs now and then
 # Each picture is drawn by one MultiMesh.
@@ -24,6 +26,7 @@ const DEVIL_SMOKE_PICTURE := 11
 const HG_MULTIPLIED := 9
 const AMOUNT := 2               # options.ini "particle amount"
 const CAPACITY := 1500          # per picture
+const MAX_FRAMES_PER_TICK := 3  # not in the original: with vsync off the jets would fill CAPACITY, whose overflow drops the nearest
 const SMOKE_DEATH := "Subject D-9341 found dead in [DATA REDACTED]. Cause of death: Suffocation due to decontamination gas."
 
 class Particle:
@@ -55,6 +58,7 @@ var _items: Array[Particle] = []
 var _meshes: Array = []                       # per picture: {instance, multi}, made when first used
 var emitters: Array[Dictionary] = []
 var in_smoke := false
+var _rendered := 0                            # frames rendered since the last physics tick
 var _cough: AudioStreamPlayer = null
 
 func count() -> int:
@@ -98,7 +102,7 @@ func add_emitter(at: Vector3, heading: Vector3, room: Node3D, room_key: String, 
 	var emitter := {
 		"pos": at, "dir": heading.normalized(), "room": room, "key": room_key,
 		"size": 0.03, "gravity": -0.2, "lifetime": 200.0, "size_change": 0.005, "speed": 0.004, "rand_angle": 20.0,
-		"a_change": -0.008, "min_image": 0, "max_image": 0, "carry": 0.0, "voice": null, "follow": null,
+		"a_change": -0.008, "min_image": 0, "max_image": 0, "voice": null, "follow": null,
 	}
 	for key in settings:
 		emitter[key] = settings[key]
@@ -201,6 +205,9 @@ func _devil_puff(at: Vector3) -> void:
 	p.size_change = 0.01
 	p.size_mult = 1.01
 
+func _process(_delta: float) -> void:
+	_rendered += 1
+
 func _physics_process(delta: float) -> void:
 	var fps := delta * 70.0
 	_update_devil_emitters(fps)
@@ -211,6 +218,8 @@ func _physics_process(delta: float) -> void:
 
 func _update_emitters(fps: float) -> void:
 	in_smoke = false
+	var frames := mini(_rendered, MAX_FRAMES_PER_TICK)
+	_rendered = 0
 	var player: CharacterBody3D = GameState.player
 	var facility := get_parent() as FacilityMap
 	if player == null:
@@ -235,9 +244,7 @@ func _update_emitters(fps: float) -> void:
 				(e.voice as Node).queue_free()
 				e.voice = null
 			continue
-		e.carry += fps
-		while e.carry >= 1.0:
-			e.carry -= 1.0
+		for n in frames:
 			var p := create(e.pos, randi_range(int(e.min_image), int(e.max_image)), float(e.size), float(e.gravity), float(e.lifetime))
 			if p != null:
 				p.speed = float(e.speed)

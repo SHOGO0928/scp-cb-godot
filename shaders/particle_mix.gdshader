@@ -24,7 +24,7 @@ void fragment() {
 	vec4 c = texture(tex, UV);
 	float cover;
 	vec3 albedo;
-	display_mix(textureLod(screen_tex, SCREEN_UV, 0.0).rgb, as_display(c.rgb) * v_tint, c.a * v_alpha, albedo, cover);
+	display_mix_layered(textureLod(screen_tex, SCREEN_UV, 0.0).rgb, as_display(c.rgb) * v_tint, c.a * v_alpha, albedo, cover);
 	ALBEDO = albedo;
 	ALPHA = cover;
 }
