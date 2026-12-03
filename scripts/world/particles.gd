@@ -358,6 +358,7 @@ func _picture_mesh(image: int) -> Dictionary:
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.custom_aabb = AABB(Vector3(-1000.0, -1000.0, -1000.0), Vector3(2000.0, 2000.0, 2000.0))
 	instance.top_level = true
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # a slot holds another particle from one tick to the next
 	add_child(instance)
 	instance.global_transform = Transform3D.IDENTITY
 	_meshes[image] = {"instance": instance, "multi": multi}

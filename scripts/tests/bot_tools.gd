@@ -1585,6 +1585,28 @@ func _scn_booth914() -> void:
 # a model or a sound read for the first time. Headless has no GPU, so shader compilation hitches do not show here.
 const HITCH_MS := 25.0
 
+func _scn_streaks() -> void:
+	log_line("== streaks: drawn nodes that jump over %.1f in one tick" % StreakWatch.DISTANCE)
+	var watch := StreakWatch.new()
+	add_child(watch)
+	var probe := MeshInstance3D.new()
+	probe.mesh = BoxMesh.new()
+	facility.add_child(probe)
+	for i in 4:
+		probe.global_position = Vector3(0.0, -90.0, 3.0 * (i % 2))
+		for tick in 3:
+			await get_tree().physics_frame
+	probe.queue_free()
+	check("the watch sees a jump", watch.found.size() == 1, str(watch.found))
+	watch.found.clear()
+	var kinds := await _visit_room_kinds(func(kind: String, _node: Node3D) -> void:
+		watch.label = kind
+		for i in 130:
+			await get_tree().physics_frame)
+	_log_streaks(watch)
+	check("no drawn node streaks in %d room kinds" % kinds, watch.found.is_empty(), "%d" % watch.found.size())
+	watch.queue_free()
+
 func _scn_hitchhunt() -> void:
 	log_line("== hitchhunt: frames over %.0f ms during play" % HITCH_MS)
 	var logger := HitchLogger.new()

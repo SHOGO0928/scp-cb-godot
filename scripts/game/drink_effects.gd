@@ -15,6 +15,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var fps := delta * 70.0
 	var now := s.clock_ms()
+	player.yaw_locked = s.vomit_timer < 0.0 and s.vomit_timer > -5.0
 	_update_427(player, fps)
 	_update_1025(player, fps)
 	if s.camera_shake_timer > 0.0:
@@ -41,8 +42,6 @@ func _physics_process(delta: float) -> void:
 		if s.vomit_timer > -5.0:
 			if fmod(now, 400.0) < 50.0:
 				player.camera_shake = 4.0
-			player._mouse_raw.x = 0.0
-			player._mouse_smooth.x = 0.0
 			if not s.unable_to_move:
 				s.unable_to_move = true
 				_froze = true

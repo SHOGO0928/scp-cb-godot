@@ -33,6 +33,7 @@ func _ready() -> void:
 	_ghost.scale = Vector3.ONE * scale_value
 	add_child(_ghost)
 	_ghost.set_as_top_level(true)
+	_ghost.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # it twitches from place to place
 	for mesh_node in [_ghost.mesh_instance]:
 		(mesh_node as GeometryInstance3D).transparency = 0.4
 	_hide()

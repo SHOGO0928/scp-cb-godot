@@ -20,11 +20,10 @@ extends Node
 #   {"cmd":"rooms"}                     the generated map
 #   {"cmd":"sounds","on":true}          start (and clear) the sound log; {"cmd":"sounds"} returns it, "on":false also stops it.
 #                                       Each entry: t (s since on), sound (asset path), at (Blitz coords, null if unpositioned), dist
+#   {"cmd":"pacing","seconds":4,"turn":400,"walk":true}   walks and turns (mouse pixels per second) and returns how even the
+#                                       drawn frames are (frame_pacing.gd); needs a window, real-time frames
 #   {"cmd":"quit"}
 # Coordinates in replies are Blitz ones (z flipped), as the console's `status` prints them.
-
-const NPC_GROUPS := ["scp049", "scp0492", "scp066", "scp096", "scp106", "scp1499", "scp372", "scp513_1", "scp860", "scp939", "scp966",
-	"scp008z", "mtf", "human_npc", "apache", "tentacle", "scp1123_officer", "scp035_host"]
 
 var main: Node
 var port := 7777
@@ -151,6 +150,11 @@ func _handle(line: String) -> Dictionary:
 			if request.get("fog", true) == false:
 				_no_fog()
 			return {"ok": true}
+		"pacing":
+			if DisplayServer.get_name() == "headless":
+				return {"ok": false, "error": "headless draws no frames; start the instance with a window (SCP_SHOT=1)"}
+			var report := await FramePacing.new().measure(GameState.player, float(request.get("seconds", 4.0)), float(request.get("turn", 400.0)), bool(request.get("walk", true)))
+			return {"ok": true, "pacing": report}
 		"rooms":
 			return {"ok": true, "rooms": _rooms()}
 		"sounds":
@@ -286,7 +290,7 @@ func _state() -> Dictionary:
 	var statue: Node3D = GameState.scp173
 	if statue != null:
 		npcs.append(_npc("scp173", statue))
-	for group in NPC_GROUPS:
+	for group in InterpolationGuard.NPC_GROUPS:
 		for node in get_tree().get_nodes_in_group(group):
 			if node is Node3D:
 				npcs.append(_npc(group, node))

@@ -173,8 +173,7 @@ func _leave() -> void:
 func _surface(fps: float, player: CharacterBody3D, facility: FacilityMap) -> void:
 	var s := GameState
 	if _sky != null:
-		_sky.visible = true
-		_sky.global_position = player.camera.global_position
+		player.view.carry(_sky)
 	# the camera's look: fog 5-45, pale, a little yellower facing +x (CameraFogColor 200 + sin(yaw) * 50, 200 + sin * 30, 200)
 	var facing := maxf(sin(player.rotation.y), 0.0)
 	s.fog_color = Color((200.0 + facing * 50.0) / 255.0, (200.0 + facing * 30.0) / 255.0, 200.0 / 255.0)

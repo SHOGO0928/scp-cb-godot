@@ -49,8 +49,11 @@ var shake := 0.0
 var _pitch_jitter := 0.0
 var _jolt := Vector2.ZERO      # degrees (pitch, yaw) the camera is turned for the next frame only
 var user_pitch := 0.0
+var yaw_locked := false     # the mouse cannot turn the view sideways (set each tick by whoever holds it)
+var view: PlayerView        # the camera that is drawn
 var _mouse_raw := Vector2.ZERO
 var _mouse_smooth := Vector2.ZERO
+var _mouse_since_tick := Vector2.ZERO
 
 @onready var camera: Camera3D = $Camera3D
 @onready var interact_ray: RayCast3D = $Camera3D/InteractRay
@@ -70,7 +73,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_mouse_raw += event.relative
 
+# MouseLook runs once per drawn frame, as in the original's loop; everything else is on the tick.
+func _process(delta: float) -> void:
+	if not dead and not scripted:
+		_update_look(clampf(delta * 70.0, 0.2, 5.0))
+
 func _physics_process(delta: float) -> void:
+	mouse_speed = _mouse_since_tick + test_mouse_speed
+	_mouse_since_tick = Vector2.ZERO
 	if dead:
 		_update_death(delta * 70.0)
 		return
@@ -83,7 +93,6 @@ func _physics_process(delta: float) -> void:
 		return
 	sound_volume += (0.0 - sound_volume) * minf(fps / 5.0, 1.0)
 	_update_blink(fps)
-	_update_look(fps)
 	_update_zoom(fps)
 	_update_health(fps)
 	if scripted:
@@ -183,17 +192,24 @@ func _update_look(fps: float) -> void:
 	# CurveValue(speed, current, (6 / (MouseSens + 1)) * MouseSmooth): MouseSens is the slider's -0.5..0.5
 	var smooth_time := maxf(6.0 / (GameState.mouse_sensitivity - 0.5 + 1.0) * GameState.mouse_smoothing, 0.0001)
 	var blend := minf(fps / smooth_time, 1.0)
+	if yaw_locked:
+		_mouse_raw.x = 0.0
+		_mouse_smooth.x = 0.0
 	_mouse_smooth += (_mouse_raw - _mouse_smooth) * blend
-	mouse_speed = _mouse_smooth + test_mouse_speed
+	_mouse_since_tick += _mouse_smooth
 	_mouse_raw = Vector2.ZERO
 	if _mouse_smooth.length_squared() < 0.00001:
 		_mouse_smooth = Vector2.ZERO
 		return
 	# MouseLook: speed * (MouseSensitivity + 0.6) with the option running -0.5..0.5; the vest slows turning
 	var look_scale := MOUSE_DEG_PER_PIXEL / (1.0 + GameState.wearing_vest) * (GameState.mouse_sensitivity + 0.1) / 0.6
-	rotate_y(-deg_to_rad(_mouse_smooth.x * look_scale))
+	var yaw_turn := -deg_to_rad(_mouse_smooth.x * look_scale)
+	rotate_y(yaw_turn)
 	user_pitch = clampf(user_pitch + _mouse_smooth.y * look_scale * (-1.0 if GameState.invert_mouse else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
-	camera.rotation.x = -deg_to_rad(user_pitch)
+	var pitch_before := camera.rotation.x
+	camera.rotation.x = -deg_to_rad(user_pitch) + _pitch_jitter
+	if view != null:
+		view.turn(yaw_turn, camera.rotation.x - pitch_before)
 
 # Head bob and sway: up = sin(Shake) / (20 + CrouchState*20) * 0.6, roll from sin(Shake/2).
 func _update_camera() -> void:
@@ -548,7 +564,7 @@ func _step_up(motion: Vector3) -> void:
 const STEP_RISE_SPEED := 2.0   # m/s while climbing a riser
 const STEP_HOLD_TIME := 0.14   # s of no gravity after the lift, long enough to get over the edge
 var _step_rise := 0.0
-var mouse_speed := Vector2.ZERO        # mouse_x_speed_1 / mouse_y_speed_1: the smoothed mouse movement per frame (levers read it)
+var mouse_speed := Vector2.ZERO        # mouse_x_speed_1 / mouse_y_speed_1: the smoothed mouse movement since the last tick (levers read it)
 var test_mouse_speed := Vector2.ZERO   # tests add to it
 var _step_hold := 0.0
 

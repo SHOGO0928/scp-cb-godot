@@ -499,7 +499,7 @@ func _wander_away(player: CharacterBody3D) -> void:
 		var landing := player.global_position + toward * dist * 1.9
 		_put(player, Vector3(landing.x, player.global_position.y, landing.z))
 		var ahead := landing + toward * 0.8
-		_pillars[1].position = Vector3(ahead.x, 0.0, ahead.z) - position
+		_place_pillar(1, Vector3(ahead.x, 0.0, ahead.z))
 		_pillars[1].rotation.y = atan2(-toward.x, -toward.z)
 	elif roll <= 10:
 		event_state2 = 1
@@ -527,12 +527,19 @@ func _wander_away(player: CharacterBody3D) -> void:
 
 # ---- state2 == 1: the throne room, the trenches and the way down -------------------------------
 
+func _place_pillar(index: int, at: Vector3) -> void:
+	var pillar: Node3D = _pillars[index]
+	var jumped := pillar.position.distance_to(at - position) > 1.0
+	pillar.position = at - position
+	if jumped:
+		pillar.reset_physics_interpolation()
+
 func _throne_room(fps: float, player: CharacterBody3D, old_man: Node) -> void:
 	var centre := _throne_origin()
 	var t := event_state
-	_pillars[0].position = Vector3(centre.x + 3384.0 * RS + cos(deg_to_rad(t * 0.8)) * 5.0, 0.0, centre.z - sin(deg_to_rad(t * 1.6)) * 4.0) - position
+	_place_pillar(0, Vector3(centre.x + 3384.0 * RS + cos(deg_to_rad(t * 0.8)) * 5.0, 0.0, centre.z - sin(deg_to_rad(t * 1.6)) * 4.0))
 	_pillars[0].rotation.y = deg_to_rad(t * 2.0)
-	_pillars[1].position = Vector3(centre.x + sin(deg_to_rad(t * 1.6)) * 4.0, 0.0, centre.z - 3384.0 * RS - cos(deg_to_rad(t * 0.8)) * 5.0) - position
+	_place_pillar(1, Vector3(centre.x + sin(deg_to_rad(t * 1.6)) * 4.0, 0.0, centre.z - 3384.0 * RS - cos(deg_to_rad(t * 0.8)) * 5.0))
 	_pillars[1].rotation.y = deg_to_rad(t * 2.0)
 	var y_collider := _collider_y(player)
 	if event_state3 == 1 or event_state3 == 2:
@@ -577,6 +584,7 @@ func _trenches(fps: float, player: CharacterBody3D) -> void:
 		if not _plane_voices.playing:
 			_plane_voices.play()
 		_plane.global_position = Vector3(player.global_position.x + 4000.0 * RS, 12.0, player.global_position.z)
+		_plane.reset_physics_interpolation()
 	var cy := _collider_y(player)
 	if cy > 12.0:
 		# MoveEntity with the player's collisions: the trench floor rises above 12 in places and stops the pull there
@@ -675,6 +683,7 @@ func _throne_hall(fps: float, player: CharacterBody3D) -> void:
 			player.crouching = false
 			Sfx.play_global(self, "SFX/Room/PocketDimension/Explosion.ogg")
 			_plane.global_position = Vector3(centre.x - 1000.0, 0.0, 0.0)
+			_plane.reset_physics_interpolation()
 			event_str = 0.0
 	elif _collider_y(player) < -180.0 * RS:
 		# the exit room: a swirl in the floor at +1024 leads out

@@ -134,7 +134,7 @@ func _clamp_wrapped(angle: float) -> float:
 
 # Yaw and pitch offsets (world angle differences, Main.bb:4685-4720) clamped to 90 degrees, sin() of them times a third of the screen.
 func _draw_hands(player: Node3D, k: float) -> void:
-	var camera: Camera3D = player.camera
+	var camera: Camera3D = player.view
 	for pair in [[_hand_button, "GFX/handsymbol.png"], [_hand_item, "GFX/handsymbol2.png"]]:
 		var target: Vector3 = pair[0]
 		if target == Vector3.INF:

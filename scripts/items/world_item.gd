@@ -98,7 +98,7 @@ func _measure_distance() -> void:
 	var now: float = GameState.clock_ms()
 	if now < _dist_due_ms:
 		return
-	var camera := get_viewport().get_camera_3d()
+	var camera: Camera3D = GameState.player.camera if is_instance_valid(GameState.player) else null
 	if camera == null:
 		return
 	dist = camera.global_position.distance_to(global_position)
@@ -153,6 +153,7 @@ func wake() -> void:
 	resting = false
 	_ground_checked = false
 	drop_speed = 0.0
+	reset_physics_interpolation()   # whoever wakes an item has just put it somewhere else
 
 static var _mask_cache: Dictionary = {}
 

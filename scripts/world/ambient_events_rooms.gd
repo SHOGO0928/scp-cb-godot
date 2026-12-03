@@ -553,6 +553,7 @@ func _ev_room2offices2(_rec: Dictionary, _st: Dictionary, c: Dictionary) -> void
 
 func _make_duck(room: Node3D, painted: bool) -> Node3D:
 	var duck := Node3D.new()
+	duck.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # it only ever jumps
 	room.add_child(duck)
 	var model := B3DModel.new()
 	model.load_file(ContentPaths.existing_file("GFX/npcs/duck_low_res.b3d"))

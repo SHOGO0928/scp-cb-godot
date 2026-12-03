@@ -126,8 +126,10 @@ func _wrap_items(player: CharacterBody3D) -> void:
 		var at: Vector3 = room.to_local(node.global_position)
 		if at.x > ITEM_EDGE:
 			node.global_position = room.to_global(Vector3(at.x - STEP, at.y, at.z))
+			node.reset_physics_interpolation()
 		elif at.x < -ITEM_EDGE:
 			node.global_position = room.to_global(Vector3(at.x + STEP, at.y, at.z))
+			node.reset_physics_interpolation()
 
 func _hud() -> Node:
 	return get_tree().get_first_node_in_group("hud")

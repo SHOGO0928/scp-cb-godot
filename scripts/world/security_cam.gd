@@ -219,6 +219,7 @@ func _render_feed() -> void:
 		_viewport.own_world_3d = false
 		_viewport.audio_listener_enable_3d = false
 		_feed_camera = Camera3D.new()
+		_feed_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # it jumps between the cameras it shows
 		_feed_camera.near = 0.05
 		_feed_camera.far = 8.0
 		_viewport.add_child(_feed_camera)

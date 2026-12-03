@@ -161,6 +161,8 @@ var dust_motes: Node = null
 # UpdateRooms runs after every teleport: the rooms around the player are shown and solid before the next physics step.
 func after_teleport() -> void:
 	drawing.after_teleport()
+	if GameState.player != null and GameState.player.view != null:
+		GameState.player.view.snap()
 
 func room_name_at(pos: Vector3) -> String:
 	return rooms.room_name_at(pos)
@@ -194,6 +196,7 @@ func _physics_process(delta: float) -> void:
 		dust_motes = DustMotes.new()
 		dust_motes.name = "DustMotes"
 		add_child(dust_motes)
+		add_child(InterpolationGuard.new())
 	if not active and intro_active and GameState.player != null:
 		_update_lights(GameState.player.global_position)
 	if active:
