@@ -510,6 +510,145 @@ func _scn_mouseopts() -> void:
 	player.user_pitch = 0.0
 	player._mouse_smooth = Vector2.ZERO
 
+# One entry per drawn frame: the drawn pose, the logic camera's position and whether a tick ran before it. `before_frame` runs
+# at the start of each frame (the ticks are done, the mouse look and the drawn pose are not).
+func _drawn_frames(count: int, before_frame: Callable = Callable()) -> Array[Dictionary]:
+	var frames: Array[Dictionary] = []
+	var ticks := Engine.get_physics_frames()
+	var ticked := true
+	var logic := Vector3.ZERO
+	for i in count + 1:
+		await get_tree().process_frame
+		if i > 0:
+			frames.append({"pose": player.view.global_transform, "logic": logic, "ticked": ticked})
+		logic = player.camera.global_position
+		ticked = Engine.get_physics_frames() != ticks
+		ticks = Engine.get_physics_frames()
+		if before_frame.is_valid():
+			before_frame.call()
+	return frames
+
+func _spread_of(values: Array) -> float:
+	return (values.max() - values.min()) / maxf(absf(values.max()), 0.00001)
+
+func _scn_smoothview() -> void:
+	log_line("== the drawn view between the logic's ticks")
+	statue.active = false
+	place_statue(Vector3(0.0, -80.0, 0.0))
+	GameState.god_mode = true
+	var smoothing := GameState.mouse_smoothing
+	GameState.mouse_smoothing = 0.0
+	var origin := Vector3(500.0, 200.0, 500.0)
+	var arena := _arena(origin)
+	place_player(origin + Vector3(0.0, 0.05, 3.0))
+	player.rotation.y = 0.0
+	player.user_pitch = 0.0
+	await secs(0.5)
+	check("the drawn camera is the current one, not the logic's", get_viewport().get_camera_3d() == player.view)
+
+	Input.action_press("move_forward")
+	await secs(1.5)
+	var walked := await _drawn_frames(70)
+	Input.action_release("move_forward")
+	var steps: Array = []
+	var still := 0
+	var logic_moved := 0
+	var tickless := 0
+	for i in range(1, walked.size()):
+		var drawn: Vector3 = walked[i].pose.origin - walked[i - 1].pose.origin
+		steps.append(Vector2(drawn.x, drawn.z).length())
+		if not walked[i].ticked:
+			tickless += 1
+			still += int(steps[-1] < 0.001)
+			logic_moved += int(walked[i].logic != walked[i - 1].logic)
+	check("the run has frames without a tick", tickless >= 5, "%d" % tickless)
+	check("the view moves on them too", still == 0, "%d of %d stood still" % [still, tickless])
+	check("the logic camera does not", logic_moved == 0, "%d" % logic_moved)
+	check("the view moves by the same step on every frame", _spread_of(steps) < 0.1, "%.4f to %.4f" % [steps.min(), steps.max()])
+
+	await secs(0.3)
+	var speeds := [0.0]
+	var add_speed := func() -> void: speeds[0] += player.mouse_speed.x
+	get_tree().physics_frame.connect(add_speed)
+	var turned := await _drawn_frames(60, func() -> void: player._mouse_raw.x += 5.0)
+	for i in 3:
+		await get_tree().physics_frame
+	get_tree().physics_frame.disconnect(add_speed)
+	var turns: Array = []
+	for i in range(1, turned.size()):
+		turns.append(absf(angle_difference(turned[i - 1].pose.basis.get_euler().y, turned[i].pose.basis.get_euler().y)))
+	var wanted: float = deg_to_rad(5.0 * player.MOUSE_DEG_PER_PIXEL * (GameState.mouse_sensitivity + 0.1) / 0.6)
+	check("a mouse movement turns the view on the frame it arrives", absf(turns.min() - wanted) < 0.0002 and absf(turns.max() - wanted) < 0.0002, "%.5f to %.5f, expected %.5f" % [turns.min(), turns.max(), wanted])
+	check("levers get all of it, once", absf(speeds[0] - 5.0 * 61) < 0.01, "%.1f of %.1f" % [speeds[0], 5.0 * 61])
+	var apart: float = player.view.global_transform.basis.get_euler().distance_to(player.camera.global_transform.basis.get_euler())
+	check("the drawn view and the logic's agree", apart < 0.001, "%.5f" % apart)
+
+	GameState.vomit = true
+	GameState.vomit_timer = -2.0
+	for i in 3:
+		await get_tree().physics_frame
+	var yaw_before: float = player.rotation.y
+	await _drawn_frames(10, func() -> void: player._mouse_raw.x += 5.0)
+	check("vomiting holds the yaw on every frame", player.rotation.y == yaw_before, "%.4f -> %.4f" % [yaw_before, player.rotation.y])
+	GameState.vomit_timer = 0.0
+	GameState.vomit = false
+	await secs(0.2)
+	player._mouse_raw = Vector2.ZERO
+
+	var here: Vector3 = player.view.global_position
+	place_player(facility.start_node.to_global(Vector3(14.0, 1.55, -5.5)))
+	var jumped := await _drawn_frames(20)
+	var between := 0
+	for frame in jumped:
+		var at: Vector3 = frame.pose.origin
+		between += int(at.distance_to(here) > 1.0 and at.distance_to(player.view.global_position) > 1.5)
+	check("a teleport is not drawn as a slide", between == 0 and here.distance_to(player.view.global_position) > 5.0, "%d frames in between, %.1f apart" % [between, here.distance_to(player.view.global_position)])
+
+	get_tree().paused = true
+	var held: Transform3D = player.camera.transform
+	player.camera.position += Vector3(0.2, -0.3, 0.1)
+	player.camera.rotation.y += 1.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("paused, the drawn view is exactly the camera a menu placed", player.view.global_transform.is_equal_approx(player.camera.global_transform))
+	player.camera.transform = held
+	get_tree().paused = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("and back at once afterwards", player.view.global_position.distance_to(player.camera.global_position) < 0.05, "%.3f" % player.view.global_position.distance_to(player.camera.global_position))
+
+	check("173 is drawn where it is, never between two places", not statue.is_physics_interpolated())
+	check("so are the particles", not facility.particles._picture_mesh(0).instance.is_physics_interpolated())
+	var npc: CharacterBody3D = facility.spawn_human(0, player.global_position + Vector3(0.0, 0.2, -1.0))
+	npc.set_physics_process(false)
+	var home: Vector3 = npc.global_position
+	var spots := [home, home + Vector3(5.0, 0.0, 0.0)]
+	await secs(0.2)
+	var streaks := 0
+	for round_trip in 6:
+		await get_tree().physics_frame
+		npc.global_position = spots[(round_trip + 1) % 2]
+		for i in 4:
+			await get_tree().process_frame
+			var at: Vector3 = npc.get_global_transform_interpolated().origin
+			streaks += int(minf(at.distance_to(spots[0]), at.distance_to(spots[1])) > 0.01)
+	check("an NPC that teleports does not streak", streaks == 0, "%d frames" % streaks)
+	var npc_steps: Array = []
+	var last_at: Vector3 = npc.get_global_transform_interpolated().origin
+	var walk := func() -> void: npc.global_position.x += 0.02
+	get_tree().physics_frame.connect(walk)
+	for i in 50:
+		await get_tree().process_frame
+		var at: Vector3 = npc.get_global_transform_interpolated().origin
+		if i > 10:
+			npc_steps.append(at.distance_to(last_at))
+		last_at = at
+	get_tree().physics_frame.disconnect(walk)
+	check("an NPC that walks moves by the same step on every frame", _spread_of(npc_steps) < 0.1, "%.4f to %.4f" % [npc_steps.min(), npc_steps.max()])
+	facility.remove_human(npc)
+	arena.queue_free()
+	GameState.mouse_smoothing = smoothing
+
 func _scn_items2() -> void:
 	statue.active = false
 	place_statue(Vector3(0.0, -80.0, 0.0))

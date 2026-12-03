@@ -257,8 +257,7 @@ func _update(fps: float, player: CharacterBody3D, facility: FacilityMap) -> void
 	facility.events.gatea.state += fps
 	var t: float = facility.events.gatea.state
 	if _sky != null:
-		_sky.visible = true
-		_sky.global_position = player.camera.global_position
+		player.view.carry(_sky)
 	# the look: fog 5-30, clear colour pale (200 + sin(yaw + 90) * 40, 200 + ... * 20, 200), camera range 30, ambient 140
 	var angle := maxf(sin(player.rotation.y + PI * 0.5), 0.0)
 	s.fog_color = Color((200.0 + angle * 40.0) / 255.0, (200.0 + angle * 20.0) / 255.0, 200.0 / 255.0)

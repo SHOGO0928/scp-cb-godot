@@ -210,7 +210,7 @@ func _begin_visit(player: CharacterBody3D) -> void:
 		visits = 5
 	_apply_look(player)
 	if _sky != null:
-		_sky.visible = true
+		player.view.carry(_sky)
 
 # UpdateLeave1499: the mask came off.
 func leave(player: CharacterBody3D) -> void:
@@ -472,7 +472,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_apply_look(player)
 	if _sky != null:
-		_sky.global_position = player.camera.global_position
+		player.view.carry(_sky)
 	_update_chunks(player)
 	if player.global_position.y < float(record.position.y):
 		player.global_position.y = float(record.position.y) + 0.5

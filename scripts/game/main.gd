@@ -207,12 +207,19 @@ func start_game(progress: Callable = Callable()) -> void:
 	ray.target_position = Vector3(0, 0, -1.2)
 	ray.collision_mask = 1 | 16   # world and the screens
 	camera.add_child(ray)
+	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # PlayerView interpolates what is drawn
 	# UpdateEvents intro: wake up in the Class-D cell, not in the containment doorway.
 	var spawn := Vector3(-(3224.0 + 1024.0) * MeshLoader.ROOM_SCALE, 0.0, -8.0 * MeshLoader.ROOM_SCALE)
 	spawn.y = room.floor_height(spawn.x, spawn.z, 1.05) + 0.05
 	player.position = spawn
 	player.rotation.y = deg_to_rad(255.0)
 	world.add_child(player)
+	var view := PlayerView.new()
+	view.name = "View"
+	player.add_child(view)
+	view.follow(camera)
+	view.make_current()
+	player.view = view
 	GameState.player = player
 	var statue := CharacterBody3D.new()
 	statue.name = "SCP173"
@@ -220,6 +227,7 @@ func start_game(progress: Callable = Callable()) -> void:
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "MeshInstance3D"
 	statue.add_child(mesh_instance)
+	statue.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # it only moves unseen and must never be seen to slide
 	var drag := AudioStreamPlayer3D.new()
 	drag.name = "Drag"
 	statue.add_child(drag)

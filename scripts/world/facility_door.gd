@@ -312,7 +312,7 @@ func _physics_process(delta: float) -> void:
 # UpdateDoors (Main.bb:2152): with the remote doors on, an AutoClose door shuts when the camera is within 2.1 of it, with
 # HorrorSFX(7) unless SCP-714 is worn.
 func _check_auto_close() -> void:
-	var camera := get_viewport().get_camera_3d()
+	var camera: Camera3D = GameState.player.camera if is_instance_valid(GameState.player) else null
 	var facility := get_tree().get_first_node_in_group("facility") as FacilityMap
 	if camera == null or facility == null or not facility.remote_door_on:
 		return
