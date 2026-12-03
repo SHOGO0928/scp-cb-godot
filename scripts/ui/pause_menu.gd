@@ -80,9 +80,7 @@ func rebuild() -> void:
 	var height := 60.0 * s
 	match mode:
 		Mode.PAUSED:
-			_text("Difficulty: %s" % ["Safe", "Euclid", "Keter", "Custom"][clampi(GameState.difficulty, 0, 3)], Vector2(x, y), false, s)
-			_text("Save: %s" % GameState.save_name, Vector2(x, y + 20.0 * s), false, s)
-			_text("Map seed: %s" % str(_seed()), Vector2(x, y + 40.0 * s), false, s)
+			_run_info(x, y, s)
 			var by := y + 10.0 + 72.0 * s
 			_button("Resume", Rect2(x, by, width, height)).pressed.connect(func() -> void: resume_requested.emit())
 			by += 75.0 * s
@@ -149,6 +147,7 @@ func rebuild() -> void:
 			_button("ACHIEVEMENTS", Rect2(x, origin.y + image_size.y - 300.0 * s, width, height)).pressed.connect(open_achievements)
 			_button("MAIN MENU", Rect2(x, origin.y + image_size.y - 200.0 * s, width, height)).pressed.connect(func() -> void: end_continue_requested.emit())
 		Mode.DEAD:
+			_run_info(x, y, s)
 			var dy := y + 10.0 + 104.0 * s
 			var load_dead := _button("Load Game", Rect2(x, dy, width, height))
 			load_dead.locked = not (SaveGame.exists() and not GameState.perma_death())
@@ -162,11 +161,10 @@ func rebuild() -> void:
 			var used := UIKit.font("regular")
 			message.add_theme_constant_override("line_spacing", int(round(20.0 * s - used.get_height(UIKit.font_size("regular", s)))))
 
-func _seed() -> Variant:
-	var facility := get_tree().get_first_node_in_group("facility") as FacilityMap
-	if facility != null and facility.generator != null:
-		return facility.generator.seed_value
-	return "-"
+func _run_info(x: float, y: float, s: float) -> void:
+	_text("Difficulty: %s" % ["Safe", "Euclid", "Keter", "Custom"][clampi(GameState.difficulty, 0, 3)], Vector2(x, y), false, s)
+	_text("Save: %s" % GameState.save_name, Vector2(x, y + 20.0 * s), false, s)
+	_text("Map seed: %s" % GameState.seed_text, Vector2(x, y + 40.0 * s), false, s)
 
 func _button(text: String, rect: Rect2) -> UIButton:
 	var button := UIButton.new()

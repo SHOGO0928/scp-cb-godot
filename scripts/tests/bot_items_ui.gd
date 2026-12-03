@@ -437,11 +437,37 @@ func _scn_screens() -> void:
 func _scn_menus() -> void:
 	log_line("== main menu, options and loading screens")
 	statue.active = false
+	var hud := get_tree().get_first_node_in_group("hud")
 	var menu: Control = main.menu
 	check("a new menu starts on Safe", menu.difficulty == 0, str(menu.difficulty))
 	menu.visible = true
 	menu._open_new_game()
 	check("NEW GAME rolls a seed and opens the form", menu.tab == 1 and menu.seed_text.length() >= 2, menu.seed_text)
+	var run_before := [GameState.seed_text, GameState.requested_seed, GameState.save_name, GameState.difficulty, SaveGame.current_slot]
+	var start_calls: Array = menu.new_game_pressed.get_connections()
+	for connection in start_calls:
+		menu.new_game_pressed.disconnect(connection.callable)
+	for typed in ["abc", ""]:
+		menu.seed_text = typed
+		menu._start()
+		check("START with seed \"%s\" keeps the text the map is made from" % typed, (GameState.seed_text == typed or typed == "") and GameState.seed_text != "" and GameState.requested_seed == BlitzRng.seed_number(GameState.seed_text), "%s %d" % [GameState.seed_text, GameState.requested_seed])
+	for connection in start_calls:
+		menu.new_game_pressed.connect(connection.callable)
+	GameState.seed_text = "abc"
+	for shown_mode in [hud.pause_menu.Mode.PAUSED, hud.pause_menu.Mode.DEAD, hud.pause_menu.Mode.QUIT]:
+		hud.pause_menu.open(shown_mode)
+		var lines := []
+		for node in hud.pause_menu._nodes:
+			if node is Label:
+				lines.append(node.text)
+		check("pause menu mode %d shows the seed text unless it asks to quit (Main.bb 7197)" % shown_mode, ("Map seed: abc" in lines) == (shown_mode != hud.pause_menu.Mode.QUIT), str(lines))
+	hud.pause_menu.close()
+	GameState.seed_text = run_before[0]
+	GameState.requested_seed = run_before[1]
+	GameState.save_name = run_before[2]
+	GameState.difficulty = run_before[3]
+	SaveGame.current_slot = run_before[4]
+	GameState.save_settings()
 	var rows := {3: "VSync:", 5: "Music volume:", 6: "Control configuration:", 7: "Show HUD:"}
 	for tab in [3, 5, 6, 7]:
 		menu._set_tab(tab)
@@ -485,7 +511,6 @@ func _scn_menus() -> void:
 	GameState.custom_perma_death = false
 	check("custom without permadeath saves anywhere", not GameState.perma_death() and GameState.save_type() == 0 and GameState.aggressive_npcs(), "")
 	GameState.difficulty = difficulty_before
-	var hud := get_tree().get_first_node_in_group("hud")
 	hud.open_pause_menu()
 	hud.pause_menu.mode = hud.pause_menu.Mode.OPTIONS
 	hud.pause_menu.rebuild()

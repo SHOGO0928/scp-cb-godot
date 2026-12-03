@@ -17,6 +17,7 @@ const ZONE_AMOUNT := 3
 var width := 18
 var height := 18
 var seed_value := 0
+var with_intro := true
 var rooms: Array[Dictionary] = []
 var start_room: Dictionary = {}
 var rng_after_map := 0     # the generator state once the grid rooms and the four special rooms are filled
@@ -35,6 +36,7 @@ func room_disables_decals(room_name: String) -> bool:
 
 func generate(catalog: RefCounted, map_seed: int = -1, intro_enabled: bool = true) -> void:
 	_catalog = catalog
+	with_intro = intro_enabled
 	width = _map_size()
 	height = width
 	# an empty seed field: RandomSeed = Abs(MilliSecs())

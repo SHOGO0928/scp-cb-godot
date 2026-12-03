@@ -19,6 +19,7 @@ var lights_on: bool:                # the room lights are powered (SecondaryLigh
 		secondary_light = 1.0 if value else 0.0
 # Menu choices and options that outlive a run (reset_run leaves them alone).
 var requested_seed: int = -1
+var seed_text := ""                   # RandomSeed
 var pending_load: Dictionary = {}     # a loaded save waiting for the facility to be built
 var difficulty: int = 1
 var music_volume: float = -1.0       # 0..1, loaded from options.ini on first use

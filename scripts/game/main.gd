@@ -313,6 +313,7 @@ func load_game(progress: Callable = Callable()) -> void:
 	_free_world()
 	await get_tree().process_frame
 	GameState.requested_seed = int(data.seed)
+	GameState.seed_text = str(data.get("seed_text", int(data.seed)))
 	GameState.pending_load = data
 	await start_game(progress)
 
