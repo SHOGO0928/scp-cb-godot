@@ -79,20 +79,13 @@ func _draw() -> void:
 		if hovering:
 			draw_rect(rect.grow(k), Color.RED)
 		UIKit.draw_frame(self, rect, s)
-if i == _keyboard_slot:
-    draw_rect(rect.grow(2.0 * k), Color8(255, 220, 0), false, 2.0 * k)
+		if i == _keyboard_slot:
+			draw_rect(rect.grow(2.0 * k), Color8(255, 220, 0), false, 2.0 * k)
 		if not entry.is_empty() and i != _drag_index:
 			var texture: Texture2D = hud._icon(str(entry.icon))
 			if texture != null:
 				var icon := Vector2(64.0, 64.0) * k
 				draw_texture_rect(texture, Rect2(rect.position + (rect.size - icon) * 0.5, icon), false)
-	if hover >= 0 and not _entry(hover).is_empty() and _drag_index < 0:
-		_draw_name(str(_entry(hover).name), slot_rect(hover), s)
-	if _drag_index >= 0 and not _entry(_drag_index).is_empty():
-		var dragged: Texture2D = hud._icon(str(_entry(_drag_index).icon))
-		if dragged != null:
-			var drag_size := Vector2(64.0, 64.0) * k   # DrawImage at the picture's own size: 64 px in the original
-			draw_texture_rect(dragged, Rect2(mouse - drag_size * 0.5, drag_size), false)
 
 func _draw_name(text: String, slot: Rect2, s: float) -> void:
 	var font := UIKit.font("regular")
