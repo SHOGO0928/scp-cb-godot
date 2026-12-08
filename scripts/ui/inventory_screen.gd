@@ -188,3 +188,35 @@ func slot_at(position_value: Vector2) -> int:
 		if slot_rect(i).has_point(position_value):
 			return i
 	return -1
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not visible or not (event is InputEventKey):
+		return
+	if not event.pressed or event.echo:
+		return
+
+	var column: int = _keyboard_slot % 5
+	var row: int = int(_keyboard_slot / 5)
+
+	match event.keycode:
+		KEY_LEFT:
+			column = maxi(column - 1, 0)
+		KEY_RIGHT:
+			column = mini(column + 1, 4)
+		KEY_UP:
+			row = maxi(row - 1, 0)
+		KEY_DOWN:
+			row = mini(row + 1, 1)
+		KEY_ENTER, KEY_KP_ENTER:
+			if not _entry(_keyboard_slot).is_empty():
+				if container >= 0:
+					hud.use_from_container(_keyboard_slot)
+				else:
+					hud.use_from_inventory(_keyboard_slot)
+			get_viewport().set_input_as_handled()
+			return
+		_:
+			return
+
+	_keyboard_slot = row * 5 + column
+	queue_redraw()
+	get_viewport().set_input_as_handled()
