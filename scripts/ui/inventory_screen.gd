@@ -79,6 +79,8 @@ func _draw() -> void:
 		if hovering:
 			draw_rect(rect.grow(k), Color.RED)
 		UIKit.draw_frame(self, rect, s)
+if i == _keyboard_slot:
+    draw_rect(rect.grow(2.0 * k), Color8(255, 220, 0), false, 2.0 * k)
 		if not entry.is_empty() and i != _drag_index:
 			var texture: Texture2D = hud._icon(str(entry.icon))
 			if texture != null:
