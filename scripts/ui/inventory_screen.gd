@@ -22,15 +22,15 @@ func _ready() -> void:
 	visible = false
 
 func reset() -> void:
-    _last_click_slot = -1
-    _drag_index = -1
-    _mouse = get_local_mouse_position()
-    _keyboard_slot = 0
-    for i in SLOT_COUNT:
-        if not _entry(i).is_empty():
-            _keyboard_slot = i
-            break
-    queue_redraw()
+	_last_click_slot = -1
+	_drag_index = -1
+	_mouse = get_local_mouse_position()
+	_keyboard_slot = 0
+	for i in SLOT_COUNT:
+		if not _entry(i).is_empty():
+			_keyboard_slot = i
+			break
+	queue_redraw()
 
 func _k() -> float:
 	return UIKit.pixel_scale(self)
