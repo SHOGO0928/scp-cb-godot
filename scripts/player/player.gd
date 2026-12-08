@@ -68,7 +68,6 @@ func _ready() -> void:
 		MouseCapture.capture()
 
 func _unhandled_input(event: InputEvent) -> void:
-	func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var look := Vector2.ZERO
 
