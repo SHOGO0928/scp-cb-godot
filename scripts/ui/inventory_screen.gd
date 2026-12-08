@@ -14,7 +14,7 @@ var _last_click_slot := -1
 var _last_click_ms := 0
 # Hover and the dragged icon follow the positions of the same events that press and release use. In a Windows borderless
 # fullscreen game get_local_mouse_position() was reported a constant offset away from them: no name showed under the cursor.
-var _mouse := Vector2(-1.0, -1.0)
+var _keyboard_slot := 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -22,10 +22,15 @@ func _ready() -> void:
 	visible = false
 
 func reset() -> void:
-	_last_click_slot = -1
-	_drag_index = -1
-	_mouse = get_local_mouse_position()
-	queue_redraw()
+    _last_click_slot = -1
+    _drag_index = -1
+    _mouse = get_local_mouse_position()
+    _keyboard_slot = 0
+    for i in SLOT_COUNT:
+        if not _entry(i).is_empty():
+            _keyboard_slot = i
+            break
+    queue_redraw()
 
 func _k() -> float:
 	return UIKit.pixel_scale(self)
