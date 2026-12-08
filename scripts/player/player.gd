@@ -68,6 +68,25 @@ func _ready() -> void:
 		MouseCapture.capture()
 
 func _unhandled_input(event: InputEvent) -> void:
+	func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var look := Vector2.ZERO
+
+		match event.keycode:
+			KEY_UP:
+				look.y = -12.0
+			KEY_DOWN:
+				look.y = 12.0
+			KEY_LEFT:
+				look.x = -12.0
+			KEY_RIGHT:
+				look.x = 12.0
+
+		if look != Vector2.ZERO:
+			_mouse_raw += look
+			get_viewport().set_input_as_handled()
+			return
+
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event is InputEventMouseMotion:
