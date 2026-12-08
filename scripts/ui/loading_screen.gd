@@ -120,7 +120,11 @@ func _input(event: InputEvent) -> void:
 	if not waiting:
 		get_viewport().set_input_as_handled()
 		return
-	var pressed: bool = (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+	var pressed: bool = (
+	(event is InputEventKey and event.pressed and not event.echo)
+	or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+	or (event is InputEventScreenTouch and event.pressed)
+)
 	get_viewport().set_input_as_handled()
 	if pressed:
 		waiting = false
