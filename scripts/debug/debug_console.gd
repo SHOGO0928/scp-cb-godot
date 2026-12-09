@@ -73,13 +73,13 @@ func say(text: String, color: Color = Color.WHITE, command: bool = false) -> voi
 	_log.append_text("[color=#%s]%s[/color]\n" % [color.to_html(false), text.replace("[", "[lb]")])
 
 
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 
-	var underscore_pressed := (
+	var underscore_pressed: bool = (
 		event.keycode == KEY_UNDERSCORE
-		or event.physical_keycode == KEY_JIS_RO
 		or (event.physical_keycode == KEY_MINUS and event.shift_pressed)
 	)
 
@@ -89,7 +89,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_ESCAPE and is_open:
 		_toggle()
 		get_viewport().set_input_as_handled()
-
 
 func _toggle() -> void:
 	if is_open:
