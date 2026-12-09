@@ -70,9 +70,9 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
+
 	if event is InputEventMouseMotion:
 		_mouse_raw += event.relative
-
 		match event.keycode:
 			KEY_UP:
 				look.y = -12.0
