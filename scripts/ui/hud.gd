@@ -783,7 +783,7 @@ func show_screen(image_relative: String) -> void:
 	get_tree().paused = true
 	MouseCapture.release()
 	if GameState.save_type() == 1:
-		message("Press F5 to save.", 4.0)
+		message("Press K to save.", 4.0)
 
 func close_screen() -> void:
 	if not screen_open:
