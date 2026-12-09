@@ -87,13 +87,13 @@ func _process(delta: float) -> void:
 	var look := Vector2.ZERO
 
 	if Input.is_key_pressed(KEY_LEFT):
-		look.x -= 1.0
+		look.x -= 5.0
 	if Input.is_key_pressed(KEY_RIGHT):
-		look.x += 1.0
+		look.x += 5.0
 	if Input.is_key_pressed(KEY_UP):
-		look.y -= 1.0
+		look.y -= 5.0
 	if Input.is_key_pressed(KEY_DOWN):
-		look.y += 1.0
+		look.y += 5.0
 
 	_mouse_raw += look * delta * 90.0
 	_update_look(clampf(delta * 70.0, 0.2, 5.0))
