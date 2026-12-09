@@ -68,8 +68,10 @@ func _ready() -> void:
 		MouseCapture.capture()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		var look := Vector2.ZERO
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	if event is InputEventMouseMotion:
+		_mouse_raw += event.relative
 
 		match event.keycode:
 			KEY_UP:
@@ -93,9 +95,27 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # MouseLook runs once per drawn frame, as in the original's loop; everything else is on the tick.
 func _process(delta: float) -> void:
-	if not dead and not scripted:
-		_update_look(clampf(delta * 70.0, 0.2, 5.0))
+	if dead or scripted:
+		return
 
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud != null and (hud.inventory_open or hud.pause_menu.visible or hud.screen_open):
+		_update_look(clampf(delta * 70.0, 0.2, 5.0))
+		return
+
+	var look := Vector2.ZERO
+
+	if Input.is_key_pressed(KEY_LEFT):
+		look.x -= 1.0
+	if Input.is_key_pressed(KEY_RIGHT):
+		look.x += 1.0
+	if Input.is_key_pressed(KEY_UP):
+		look.y -= 1.0
+	if Input.is_key_pressed(KEY_DOWN):
+		look.y += 1.0
+
+	_mouse_raw += look * delta * 90.0
+	_update_look(clampf(delta * 70.0, 0.2, 5.0))
 func _physics_process(delta: float) -> void:
 	mouse_speed = _mouse_since_tick + test_mouse_speed
 	_mouse_since_tick = Vector2.ZERO
