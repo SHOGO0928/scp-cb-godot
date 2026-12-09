@@ -30,7 +30,7 @@ var sound_volume: float = -1.0:
 var mouse_sensitivity: float = 0.5   # slider position; 0.5 is the original default (0)
 var mouse_smoothing: float = 1.0     # options.ini "mouse smoothing" 0..2 (the slider shows it as a percentage of 200); 1.0 is the default
 var invert_mouse: bool = false       # options.ini "invert mouse y"
-var console_enabled: bool = false     # options.ini "console enabled" (off in the shipped options.ini)
+var console_enabled: bool = true     # options.ini "console enabled" (off in the shipped options.ini)
 var used_console := false             # Main.bb UsedConsole: set when the console is closed; the "console" achievement needs it false at the ending
 # The rest of SaveOptionsINI (Main.bb), with options.ini's defaults.
 var vsync := true
