@@ -136,24 +136,52 @@ func _is_worn(tempname: String) -> bool:
 func hover_slot() -> int:
 	return slot_at(_mouse)
 
+
 func _gui_input(event: InputEvent) -> void:
+	# マウス操作
 	if event is InputEventMouse:
 		_mouse = event.position
-	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+		queue_redraw()
+
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				var slot := slot_at(event.position)
+				if slot >= 0 and not _entry(slot).is_empty():
+					_drag_index = slot
+			else:
+				_finish_drag(event.position)
 		return
-	if event.pressed:
-		var slot := slot_at(event.position)
-		if slot >= 0 and not _entry(slot).is_empty():
-			_drag_index = slot
+
+	# iPadのタッチ操作
+	if event is InputEventScreenTouch:
+		_mouse = event.position
+		queue_redraw()
+
+		if event.pressed:
+			var slot := slot_at(event.position)
+			if slot >= 0 and not _entry(slot).is_empty():
+				_drag_index = slot
+		else:
+			_finish_drag(event.position)
 		return
+
+	if event is InputEventScreenDrag:
+		_mouse = event.position
+		queue_redraw()
+
+
+func _finish_drag(position_value: Vector2) -> void:
 	var from := _drag_index
 	_drag_index = -1
+	queue_redraw()
+
 	if from < 0:
 		return
-	var target := slot_at(event.position)
+
+	var target := slot_at(position_value)
 	var now := Time.get_ticks_msec()
+
 	if target == from:
-		# a click; twice in a row uses the item (the original's double click)
 		if _last_click_slot == from and now - _last_click_ms < DOUBLE_CLICK_MS:
 			_last_click_slot = -1
 			if container >= 0:
@@ -163,6 +191,7 @@ func _gui_input(event: InputEvent) -> void:
 		else:
 			_last_click_slot = from
 			_last_click_ms = now
+
 	elif target >= 0 and container >= 0:
 		var slots: Array = hud.container_slots(container)
 		if (slots[target] as Dictionary).is_empty():
@@ -170,10 +199,13 @@ func _gui_input(event: InputEvent) -> void:
 			slots[from] = {}
 		else:
 			hud.message("You cannot combine these two items.", 5.0)
+
 	elif target >= 0:
 		hud.swap_items(from, target)
+
 	elif container >= 0:
 		hud.drop_from_container(from)
+
 	else:
 		hud.drop_from_inventory(from)
 
