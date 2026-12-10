@@ -18,57 +18,25 @@ var light_volume := 1.0
 var _flash_frames := 0.0
 var _saved_background := Color(-1.0, 0.0, 0.0)
 
+
 func _physics_process(delta: float) -> void:
 	var facility := get_parent()
 	var player: CharacterBody3D = GameState.player
 	var holder := get_tree().get_first_node_in_group("world_env") as WorldEnvironment
-	# the intro happens in the 173 room before the facility is active; the original fogs it the same way (its own lights)
 	var chamber: Node = null if facility.active else get_tree().get_first_node_in_group("chamber")
+
 	if player == null or holder == null or (not facility.active and chamber == null):
 		return
+
 	var env := holder.environment
+
+	# Keep the pocket dimension's own fog unchanged.
 	if facility.pocket != null and facility.pocket.player_inside:
 		return
-	if not GameState.fog_of_war:
-		env.fog_enabled = false
-		_set_room_fog(100000.0, 200000.0, Color.BLACK)
-		return
-	var fps := delta * 70.0
-	if GameState.fog_override.x < 0.0 and _saved_background.r >= 0.0:
-		env.background_color = _saved_background      # the gates' pale sky colour goes with their fog
-		_saved_background = Color(-1.0, 0.0, 0.0)
-	if GameState.fog_override.x >= 0.0:
-		if _saved_background.r < 0.0:
-			_saved_background = env.background_color
-		# the gates: CameraFogRange 5, 45 (30 at gate A) in a pale colour that is also the sky's clear colour
-		env.fog_enabled = true
-		env.fog_mode = Environment.FOG_MODE_DEPTH
-		env.fog_light_color = GameState.fog_color
-		env.background_color = GameState.fog_color
-		env.fog_depth_curve = 1.0
-		env.fog_depth_begin = GameState.fog_override.x
-		env.fog_depth_end = GameState.fog_override.y
-		_set_room_fog(GameState.fog_override.x, GameState.fog_override.y, GameState.fog_color)
-		return
-	temp_light_volume = measure(facility, player.global_position) if chamber == null else measure_points(chamber.light_points, player.global_position)
-	var target := temp_light_volume
-	if _flash_frames > 0.0:
-		_flash_frames -= fps
-		target = temp_light_volume * 1.2
-		light_volume = target
-	else:
-		light_volume += (target - light_volume) * minf(fps / 50.0, 1.0)
-	if GameState.light_dim > 0.0:
-		light_volume = temp_light_volume - temp_light_volume * GameState.light_dim
-		GameState.light_dim = 0.0
-	var far := FOG_FAR_NVG if GameState.wearing_night_vision != 0 else FOG_FAR
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color.BLACK
-	env.fog_depth_curve = 1.0
-	env.fog_depth_begin = FOG_NEAR * light_volume
-	env.fog_depth_end = far * light_volume
-	_set_room_fog(FOG_NEAR * light_volume, far * light_volume, Color.BLACK)
+
+	# Completely disable normal facility fog.
+	env.fog_enabled = false
+	_set_room_fog(100000.0, 200000.0, Color.BLACK)
 
 # The room shaders fog themselves (see shaders/lightmap.gdshader); the environment's fog covers everything else.
 func _set_room_fog(near: float, far: float, color: Color) -> void:
